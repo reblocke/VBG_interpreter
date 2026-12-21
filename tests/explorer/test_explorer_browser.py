@@ -265,6 +265,15 @@ def test_live_fixed_estimates_farkas_and_matching_coordinate_plots(page, explore
     page.select_option("#current-pco2-unit", "kPa")
     _submit(page)
     expect(page.locator("#known-plot figcaption")).to_contain_text("CO₂ 55")
+    expect(page.locator("#venous-content")).to_contain_text("7.3 kPa")
+    # Rounding a tie differently could make the card and plot straddle a reference bound.
+    page.select_option("#current-pco2-unit", "mmHg")
+    page.locator("#current-ph").fill("7.345")
+    page.locator("#current-pco2").fill("55.25")
+    _submit(page)
+    expect(page.locator("#known-plot figcaption")).to_contain_text("pH 7.34, CO₂ 55.2")
+    expect(page.locator("#venous-content")).to_contain_text("7.34 pH units")
+    expect(page.locator("#venous-content")).to_contain_text("55.2 mmHg")
     page.locator("#venous-saturation").fill("101")
     page.locator("#interpret-button").click()
     expect(page.locator("#form-errors")).to_contain_text("range")
@@ -504,6 +513,9 @@ def test_compensation_rounding_and_changes_of_compared_quantity(page, explorer_u
     _submit(page)
     for fragment in ("17.54 mmHg", "below", "17.5414", "full precision"):
         expect(readout).to_contain_text(fragment)
+    for details in ("#narrative-content details", "#arterial-content", "#co2-scenarios details"):
+        expect(page.locator(details)).to_contain_text("17.5414")
+        expect(page.locator(details)).not_to_contain_text("17.5 vs expected 17.5")
 
     # All three are within range, but the last row compares a different quantity.
     page.locator("#current-ph").fill("7.28")
@@ -522,7 +534,7 @@ def test_compensation_rounding_and_changes_of_compared_quantity(page, explorer_u
     _submit(page)
     expect(readout).to_contain_text("acidemia with unclear dominant process")
     expect(readout).to_contain_text("No single dominant Boston process")
-    expect(readout).not_to_contain_text("Near-normal pH does not exclude")
+    expect(page.locator("#results-panel")).not_to_contain_text("Near-normal pH does not exclude")
 
 
 def test_incomplete_scenario_keeps_usable_text_without_full_comparison(page, explorer_url):
@@ -543,8 +555,9 @@ def test_incomplete_scenario_keeps_usable_text_without_full_comparison(page, exp
     expect(fallback).not_to_contain_text("undefined")
 
 
-def test_unavailable_figures_leave_results_readable(page, explorer_url):
-    page.route("**/assets/figures/figures.js", lambda route: route.abort())
+@pytest.mark.parametrize("asset", ["figures.js", "figures.css"])
+def test_unavailable_figures_leave_results_readable(page, explorer_url, asset):
+    page.route(f"**/assets/figures/{asset}", lambda route: route.abort())
     _ready(page, explorer_url)
     page.locator("#current-ph").fill("7.21")
     page.locator("#current-pco2").fill("29")
@@ -553,6 +566,9 @@ def test_unavailable_figures_leave_results_readable(page, explorer_url):
     expect(page.locator("#arterial-content")).to_contain_text("25.0 mmHg")
     expect(page.locator("#estimated-plot")).to_contain_text("unavailable")
     expect(page.locator("#arterial-content")).to_contain_text("33.8 mmHg")
+    expect(page.locator("#co2-scenarios")).to_have_count(0)
+    page.get_by_text("Tested CO₂ scenarios", exact=True).click()
+    expect(page.locator("#arterial-content section details")).to_contain_text("Winter")
     expect(page.locator("#form-errors")).to_be_hidden()
 
 
@@ -618,7 +634,14 @@ def test_live_sample_policy_sensitivity_albumin_and_bmp_discrepancy(page, explor
 
 @pytest.mark.parametrize(
     "ph,co2,axis",
-    [("7.46", "", "ph"), ("", "30", "pco2"), ("732", "55", "pco2"), ("7.32", "1000", "ph")],
+    [
+        ("7.46", "", "ph"),
+        ("", "30", "pco2"),
+        ("7.80", "", "ph"),
+        ("", "20", "pco2"),
+        ("732", "55", "pco2"),
+        ("7.32", "1000", "ph"),
+    ],
 )
 def test_partial_shading_uses_only_usable_measured_axes(page, explorer_url, ph, co2, axis):
     from vbg_interpreter import interpret_vbg
@@ -642,6 +665,7 @@ def test_partial_shading_uses_only_usable_measured_axes(page, explorer_url, ph, 
     assert page.locator("#known-plot .direction-region").count() == 1
     assert page.locator("#known-plot .direction-guide").count() == 1
     region = page.locator("#known-plot .direction-region")
+    assert float(region.get_attribute("width" if axis == "ph" else "height")) > 0
     assert float(region.get_attribute("height" if axis == "ph" else "width")) == (
         250 if axis == "ph" else 305
     )

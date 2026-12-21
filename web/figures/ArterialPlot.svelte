@@ -126,7 +126,7 @@
           Modeled HCO₃⁻ is <b>{categories[assessment.compensation_category].toLowerCase()}</b>
           the model’s broader comparison range.</span>
       {:else if "not_applied" in expected}
-        <span>{assessment.acid_base_state === "near-normal pH" ? assessment.modeled_vs_expected : expected.not_applied}</span>
+        <span>{assessment.modeled_vs_expected}</span>
       {/if}
     </output>
     <p class="note">

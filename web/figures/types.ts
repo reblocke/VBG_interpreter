@@ -23,7 +23,6 @@ export type Scenario = {
   pco2: number;
   hco3: number;
   assessment: {
-    acid_base_state: string;
     primary_process_guess: string;
     compensation_category: "BELOW" | "WITHIN" | "ABOVE" | "NOT_APPLIED";
     modeled_vs_expected: string;

@@ -3,13 +3,14 @@ const figures = import("../assets/figures/figures.js").catch(() => null);
 
 function paddedRange(values, low, high) {
   const finite = values.filter(Number.isFinite);
-  const min = Math.min(low, ...finite),
-    max = Math.max(high, ...finite);
-  // Scale first to avoid overflow for finite extreme source values.
-  const pad = max * 0.08 - min * 0.08;
+  if (!finite.length) return [low, high];
+  const min = Math.min(...finite);
+  const max = Math.max(...finite);
+  // Leave room for directional shading even at the default viewport edges.
+  const pad = Math.max(high, max) * 0.08 - Math.min(low, min) * 0.08;
   return [
-    min < low ? min - pad : low,
-    max > high ? Math.min(Number.MAX_VALUE, max + pad) : high,
+    Math.min(low, min - pad),
+    Math.min(Number.MAX_VALUE, Math.max(high, max + pad)),
   ];
 }
 
@@ -94,7 +95,8 @@ export function renderCoordinatePlots(result, fallback) {
   figures.then((module) => {
     if (!active) return;
     try {
-      if (module) {
+      // A failed same-origin stylesheet request can still leave an empty CSSStyleSheet.
+      if (module && document.getElementById("figure-styles")?.sheet?.cssRules.length) {
         dispose = module.mountFigures(
           measured,
           arterial,

@@ -247,7 +247,11 @@ export function renderExplorerResult(payload) {
         : entry.units === "FRACTION_0_TO_1"
           ? "fraction"
           : entry.units;
-    metric(gas, label(key), entry.value, unit);
+    // The plot and direction narrative use Python's boundary-aware display precision.
+    // A supplied kPa value stays in its original units on the card.
+    const axis = result.physiology_direction.axes[key];
+    const value = unit === "kPa" ? entry.value : (axis?.display_bound ?? entry.value);
+    metric(gas, label(key), value, unit);
     if (key === "hco3" || key === "base_excess")
       gas.append(
         node("p", `Reported basis: ${label(entry.basis)}.`, "limitation"),

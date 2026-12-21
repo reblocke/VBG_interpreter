@@ -56,8 +56,8 @@ one selection per result. D3 maps values to plot positions. The source units rem
 while the pressure scale uses Python-normalized mmHg. Selecting a row does not call the worker.
 
 `web/js/explorer-rendering.js` renders the text first. A complete selector replaces the equivalent
-scenario list only after mounting succeeds. Incomplete scenarios and failed imports retain
-text results. Clearing a result unmounts both figures and invalidates pending renders, including
+scenario list only after mounting succeeds. Incomplete scenarios and failed script or stylesheet
+loads retain text results. Clearing a result unmounts both figures and invalidates pending renders, including
 after edits, reset, retry or replacement. See [the figure decision](adr/0010-linked-figures.md).
 
 ## Privacy and publication

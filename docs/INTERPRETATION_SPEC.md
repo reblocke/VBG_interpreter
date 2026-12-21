@@ -95,8 +95,10 @@ uses usable measured venous axes, with pressure normalized by Python. A single u
 estimated arterial coordinates, modeled bicarbonate and provisional interpretation. Its plot
 uses the estimated pair. An incomplete estimated pair has an explanatory message and retains available numbers; a suitable HH-derived chain can orient the Best guess plot without adding a measured point or independent bound.
 
-Plots share pH x-limits initially 7.0–7.8 and CO2 y-limits initially 20–80 mmHg, expanded with
-8% padding where necessary to include points and Farkas endpoints. The shared reference cross
+Plots share pH x-limits initially 7.0–7.8 and CO2 y-limits initially 20–80 mmHg. The axes
+expand when needed to leave 8% padding around points, directional bounds and Farkas endpoints,
+with a floor of zero for CO₂. The measured card and plot use the same Python display values
+for pH and mmHg. A supplied kPa value keeps its original unit on the card. The shared reference cross
 is pH 7.40 / CO2 40 mmHg, with higher/lower axis descriptions rather than diagnoses. It is not
 a validated venous normal boundary. Farkas has a vertical agreement whisker only; fixed estimates
 have no whisker. SVGs use distinct markers, direct labels, captions and equivalent accessible
@@ -116,10 +118,11 @@ On the shared horizontal mmHg scale, a diamond marks the modeled PaCO₂ and a b
 row’s explicit expected PaCO₂ limits. This comparison is separate from the vertical Farkas
 agreement whisker. When the model compares HCO₃⁻, the acute and chronic values are references
 in mmol/L. The model uses a broader range, so the display gives both references in text.
-`NOT_APPLIED` remains selectable and explains why the model omitted the comparison.
+`NOT_APPLIED` remains selectable. If the model reports ambiguous directions outside the
+near-normal pH group, the explanation uses its reason for omitting the comparison.
 
 Positions use unrounded values. When an estimate and a distinct limit round to the same
-tenth, the readout shows extra digits and flags the precision used by the model. An incomplete
+tenth, the readout and details show extra digits and flag the precision used by the model. An incomplete
 set retains its available numbers and marks missing results in text. Missing, nonphysical or
 unevaluated agreement limits disable scenario selection without suppressing an eligible point.
 The examples carry no probabilities and do not quantify pH uncertainty.

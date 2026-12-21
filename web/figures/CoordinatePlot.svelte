@@ -138,7 +138,7 @@
             It gives no individual probability and pH uncertainty is not quantified.
           {/if}
           {#if highlight !== null}
-            The ring marks the selected CO₂ example<span class="visually-hidden"> at {formatNumber(highlight)} mmHg</span>.
+            The ring marks the selected CO₂ example <span class="visually-hidden">at {formatNumber(highlight)} mmHg</span>.
           {/if}
         {/if}
       </p>

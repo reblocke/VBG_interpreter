@@ -2,7 +2,7 @@
 
 Date: 2026-12-21
 
-Status: Accepted for local implementation
+Status: Accepted
 
 ## Decision
 
@@ -22,7 +22,7 @@ three evaluated examples. The three controls show exactly which examples Python 
 
 Use the pinned Node.js version and `npm ci` before staging locally, in both CI jobs and in Pages.
 Only the compiled module, CSS and license notices ship with the static app. Text remains
-available if the module fails. Site loading uses relative URLs and the existing content
+available if the module or stylesheet fails. Site loading uses relative URLs and the existing content
 security policy. No selection or entered value leaves the page or persists after reset.
 
 Run `make verify` and `make validation` with synthetic inputs. Review the browser report,
