@@ -31,8 +31,15 @@ jobs:
           prune-cache: true
           version: "0.11.11"
 
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: ".node-version"
+
       - name: Install dependencies
-        run: uv sync --locked
+        run: |
+          uv sync --locked
+          npm ci
 
       - name: Install Chromium
         run: uv run playwright install --with-deps chromium
@@ -62,8 +69,15 @@ jobs:
           prune-cache: true
           version: "0.11.11"
 
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: ".node-version"
+
       - name: Install dependencies
-        run: uv sync --locked
+        run: |
+          uv sync --locked
+          npm ci
 
       - name: Run focused scientific regressions
         run: make validation

@@ -28,6 +28,7 @@ def test_warned_chains_remain_numeric_without_paired_plot(
     expect(page.locator("#arterial-content .warning").first).to_be_visible()
     expect(page.locator("#narrative-content")).to_contain_text("estimated paired plot are withheld")
     expect(page.locator("#estimated-plot")).to_contain_text("Estimated paired plot withheld")
+    expect(page.locator("#co2-scenarios")).to_have_count(0)
     assert page.locator("#estimated-plot .coordinate-point").count() == 0
     assert page.locator("#known-plot .coordinate-point").count() == 0
     assert page.locator("#known-plot .direction-guide").count() == 1
@@ -75,8 +76,10 @@ def test_optional_calculations_and_comparator_basis(page, explorer_url):
     expect(page.locator("#venous-content")).to_contain_text("HH-calculated HCO₃")
     expect(page.locator("#estimated-plot .coordinate-point")).to_be_visible()
     page.locator("#current-hco3").fill("270")
+    page.locator("#venous-saturation").fill("75")
     _submit(page)
     expect(page.locator("#estimated-plot .coordinate-point")).to_be_visible()
+    expect(page.locator("#co2-scenarios").get_by_role("radio")).to_have_count(3)
     assert page.locator("#arterial-content .warning").count() == 0
 
 

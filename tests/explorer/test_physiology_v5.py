@@ -180,4 +180,4 @@ def test_pinned_adapter_rejects_unknown_template():
     raw = to_primitive(assess_boston(_EstimatedGas(7.5, 90, 50)))
     raw["measured_vs_expected"] = "unrecognized changed upstream template"
     with pytest.raises(ValueError):
-        _adapt_assessment(raw)
+        _adapt_assessment(raw, paco2_mmhg=90)

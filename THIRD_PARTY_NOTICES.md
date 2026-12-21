@@ -11,6 +11,18 @@ The static browser bundle includes a self-hosted subset of Pyodide 0.29.3 under
 directory and verified by `scripts/verify_pyodide_vendor.py`. The inventory is not a complete
 software bill of materials or freedom-to-operate opinion.
 
+## Browser figures
+
+The static figure bundle includes [Svelte](https://github.com/sveltejs/svelte) 5.63.0 (MIT)
+and the following [D3](https://github.com/d3) modules (ISC) as reported by Vite.
+
+- `d3-scale` 4.0.3 and `d3-array` 3.2.5
+- `d3-color` 3.1.1, `d3-format` 3.1.3 and `d3-interpolate` 3.0.2
+
+The build places the applicable copyright and license texts in
+`assets/figures/LICENSES.txt` beside the compiled module. The site footer links to that file.
+See [`package-lock.json`](package-lock.json) for the resolved build dependencies.
+
 ## Upstream Stewart Light dependency
 
 The Explorer stages the MIT-licensed `reblocke/stewart-light` Python dependency pinned at commit

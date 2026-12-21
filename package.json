@@ -1,0 +1,20 @@
+{
+  "name": "vbg-explorer-figures",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build:figures": "vite build",
+    "check": "svelte-check --tsconfig ./tsconfig.json"
+  },
+  "dependencies": {
+    "d3-scale": "4.0.3",
+    "svelte": "5.63.0"
+  },
+  "devDependencies": {
+    "@sveltejs/vite-plugin-svelte": "7.4.0",
+    "@types/d3-scale": "4.0.9",
+    "svelte-check": "4.8.2",
+    "typescript": "6.0.3",
+    "vite": "8.4.5"
+  }
+}
