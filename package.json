@@ -14,7 +14,7 @@
     "@sveltejs/vite-plugin-svelte": "7.4.0",
     "@types/d3-scale": "4.0.9",
     "svelte-check": "4.8.2",
-    "typescript": "6.0.3",
+    "typescript": "7.1.2",
     "vite": "8.4.5"
   }
 }
