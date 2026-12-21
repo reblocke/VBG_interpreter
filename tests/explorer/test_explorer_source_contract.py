@@ -5,7 +5,7 @@ from html.parser import HTMLParser
 from pathlib import Path
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
-WEB_ROOT = PROJECT_ROOT / "web"
+WEB_ROOT = PROJECT_ROOT / ".build/web"
 INDEX_PATH = WEB_ROOT / "index.html"
 WORKER_PATH = WEB_ROOT / "pyodide_worker.js"
 
@@ -57,7 +57,13 @@ def _active_javascript() -> dict[Path, str]:
 
 
 def _active_source_text() -> str:
-    return "\n".join(_active_javascript().values())
+    # The staged graph includes compiled dependencies. Also inspect first-party code
+    # before optimization can erase recognizable names in unexercised branches.
+    sources = _active_javascript()
+    for path in (PROJECT_ROOT / "web/figures").rglob("*"):
+        if path.suffix in {".ts", ".svelte"}:
+            sources[path] = path.read_text(encoding="utf-8")
+    return "\n".join(sources.values())
 
 
 def test_privacy_guards_beyond_exercised_browser_paths() -> None:

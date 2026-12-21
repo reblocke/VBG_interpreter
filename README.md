@@ -56,7 +56,17 @@ pH × CO2 plots display measured and estimated coordinates with shared scales. T
 cross (pH 7.40 / CO2 40 mmHg) is descriptive, not a validated venous cutoff. The plots never infer
 or exclude a disorder. A usable single measured coordinate supports a directional half-plane without inventing a plotted pair. The conditional tissue-transit model supplies shading; its assumptions are displayed and unverified. Shading is not a confidence region, guaranteed individual bound, or set of jointly attainable gases.
 
-A summary separates the best-guess conversion from conditional physiology. Peripheral Farkas lower/point/upper CO2 scenarios hold estimated pH fixed and recompute HH bicarbonate and the pinned Boston assessment. Category changes are disclosed; unchanged examples do not establish full robustness. Central samples use the fixed CO2 method even when saturation is supplied. Unknown uses Farkas conditionally; its sample identity stays Unknown.
+When all three Farkas scenarios are available, select **Lower**, **Point** or **Upper** with a
+click or the arrow keys. A ring marks the selected CO₂ value. The square stays at the original
+estimate. Each row holds estimated arterial pH fixed and uses its own modeled bicarbonate and
+provisional Boston assessment. Central samples use the fixed correction. Unknown samples retain
+the explicit peripheral assumption when Farkas applies.
+
+The vertical whisker shows the CO₂ agreement range. In the compensation plot, each diamond
+marks a modeled PaCO₂ and each horizontal bar shows the expected range for that row. When the
+model compares bicarbonate, the panel lists the acute and chronic references in mmol/L. A row
+can also have no applicable comparison. The three examples carry no probabilities. An unchanged
+result across these examples leaves other values and pH uncertainty unassessed.
 
 BMP HCO₃ means BMP/CMP total CO2; Blood gas HCO₃ means actual gas bicarbonate. Their signed difference uses HH from a usable supplied pH/PvCO2 pair, otherwise directly supplied Blood gas HCO3; no completed gas is required for direct subtraction. Timing and basis remain visible. Absolute discrepancy >10 mmol/L is a warning heuristic, not a diagnosis.
 
@@ -93,10 +103,12 @@ Do not enter PHI, credentials, restricted data, or real patient values.
 
 ## Local development
 
-Prerequisites are Python 3.11+, [`uv`](https://docs.astral.sh/uv/), and Chromium for browser tests.
+Use Python 3.11+, [`uv`](https://docs.astral.sh/uv/) 0.11.8 or newer, and the Node.js version in
+[`.node-version`](.node-version) with npm. The browser tests use Chromium.
 
 ```bash
 uv sync --locked
+npm ci
 uv run playwright install chromium
 make test
 make validation
@@ -105,9 +117,9 @@ make verify
 make serve
 ```
 
-`make serve` generates an ignored `.build/web/` bundle, stages the installed `vbg_interpreter`
-package and pinned upstream `stewartlight` dependency, and serves the site at
-`http://127.0.0.1:8000`. No generated Python copy is committed.
+`make serve` compiles the figures, stages `vbg_interpreter` and the pinned upstream
+`stewartlight` package in ignored `.build/web/`, and serves the site at `http://127.0.0.1:8000`.
+Node.js is a build dependency. The published app runs entirely in the browser.
 
 The public Python entry point is `vbg_interpreter.interpret_vbg(request)`. Construct typed inputs
 from `vbg_interpreter.models`, or use `request_from_mapping()` at a strict JSON boundary. All
