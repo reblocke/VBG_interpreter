@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 import re
 import socket
 import subprocess
@@ -414,6 +415,166 @@ def test_coordinate_extents_reference_cross_and_no_clipped_points(page, explorer
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
 
 
+def test_linked_compensation_uses_each_scenarios_own_range(page, explorer_url, output_path):
+    _ready(page, explorer_url)
+    page.select_option("#sample-type", "PERIPHERAL")
+    page.locator("#current-ph").fill("7.21")
+    page.locator("#current-pco2").fill("29")
+    page.locator("#venous-saturation").fill("75")
+    _submit(page)
+
+    panel = page.locator("#co2-scenarios")
+    radios = panel.get_by_role("radio")
+    readout = panel.get_by_role("status")
+    expect(radios).to_have_count(3)
+    expect(radios.nth(1)).to_be_checked()
+    expect(readout).to_contain_text("22.5–26.5 mmHg")
+    fixed = page.locator("#known-plot, #estimated-plot figcaption, #narrative-content")
+    original = fixed.all_inner_texts()
+    square = page.locator("#estimated-plot .coordinate-point")
+    point_y = square.get_attribute("y")
+    marker = page.locator("#estimated-plot .scenario-highlight")
+    # Clicking and moving focus can scroll the page. Compare in the plot's own coordinates.
+    origin = marker.get_attribute("cx")
+    start = float(marker.get_attribute("cy"))
+    assert start == pytest.approx(float(point_y) + 6)
+    # Independent reference values from the synthetic case in INTERPRETATION_SPEC.
+    for i, co2, bicarbonate, interval, comparison in (
+        (0, "15.8", "6.9", "16.4–20.4", "below"),
+        (1, "25.0", "11.0", "22.5–26.5", "within"),
+        (2, "33.8", "14.8", "28.2–32.2", "above"),
+    ):
+        if i == 0:
+            radios.first.click()
+        else:
+            page.keyboard.press("ArrowDown")
+        expect(radios.nth(i)).to_be_checked()
+        expect(radios.nth(i)).to_be_focused()
+        for value in (f"{co2} mmHg", f"{bicarbonate} mmol/L", f"{interval} mmHg", comparison):
+            expect(readout).to_contain_text(value)
+        assert marker.get_attribute("cx") == origin
+        current = float(marker.get_attribute("cy"))
+        assert (current > start, current < start) == (i == 0, i == 2)
+        assert fixed.all_inner_texts() == original
+        assert square.get_attribute("y") == point_y
+        expect(page.locator("#arterial-content")).to_contain_text("25.0 mmHg")
+        # The rendered mark must agree with the text even when the two are very close.
+        bar = panel.locator(".expected-range").nth(i).bounding_box()
+        dot = panel.locator(".scenario-point").nth(i).bounding_box()
+        center = dot["x"] + dot["width"] / 2
+        assert (center < bar["x"], center > bar["x"] + bar["width"]) == (i == 0, i == 2)
+
+    for width in (1280, 390, 320):
+        page.set_viewport_size({"width": width, "height": 900})
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
+        page.locator("#arterial-card").screenshot(path=Path(output_path) / f"linked-{width}.png")
+    page.emulate_media(forced_colors="active", reduced_motion="reduce")
+    radios.nth(1).press("Space")
+    expect(readout).to_contain_text("within")
+    page.evaluate("document.documentElement.style.fontSize = '200%'")
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
+    page.keyboard.press("ArrowDown")
+    expect(radios.last).to_be_in_viewport()
+    expect(radios.last).to_have_css("outline-style", "solid")
+    expect(readout).to_contain_text("above")
+    panel.screenshot(path=Path(output_path) / "linked-large-text.png")
+    page.evaluate("document.documentElement.style.fontSize = ''")
+    page.locator("#current-ph").fill("7.10")
+    expect(radios).to_have_count(0)
+    page.locator("#current-pco2").fill("100")
+    _submit(page)
+    expect(radios.nth(1)).to_be_checked()
+    expect(panel).to_contain_text("No change in the tested")
+    expect(panel).to_contain_text("full robustness remain unassessed")
+    page.locator("#reset-button").click()
+    expect(panel).to_have_count(0)
+    expect(marker).to_have_count(0)
+
+
+def test_compensation_rounding_and_changes_of_compared_quantity(page, explorer_url):
+    _ready(page, explorer_url)
+    page.select_option("#sample-type", "PERIPHERAL")
+    page.locator("#venous-saturation").fill("75")
+    panel = page.locator("#co2-scenarios")
+    readout = panel.get_by_role("status")
+
+    # At one decimal place both the estimate and the lower limit display as 17.5.
+    page.locator("#current-ph").fill("7.21")
+    page.locator("#current-pco2").fill("21.5")
+    _submit(page)
+    for fragment in ("17.54 mmHg", "below", "17.5414", "full precision"):
+        expect(readout).to_contain_text(fragment)
+
+    # All three are within range, but the last row compares a different quantity.
+    page.locator("#current-ph").fill("7.28")
+    page.locator("#current-pco2").fill("46")
+    _submit(page)
+    expect(panel.locator(".expected-range")).to_have_count(2)
+    expect(readout).to_contain_text("metabolic acidosis")
+    panel.get_by_role("radio").last.click()
+    expect(readout).to_contain_text("respiratory acidosis")
+    expect(readout).to_contain_text("HCO₃⁻")
+    expect(readout).to_contain_text("within")
+    expect(readout).not_to_contain_text("Winter")
+
+    page.locator("#current-ph").fill("7.30")
+    page.locator("#current-pco2").fill("45")
+    _submit(page)
+    expect(readout).to_contain_text("acidemia with unclear dominant process")
+    expect(readout).to_contain_text("No single dominant Boston process")
+    expect(readout).not_to_contain_text("Near-normal pH does not exclude")
+
+
+def test_incomplete_scenario_keeps_usable_text_without_full_comparison(page, explorer_url):
+    _open_mocked_explorer(page, explorer_url)
+    result = json.loads((PROJECT_ROOT / "docs/examples/result-v6.json").read_text())
+    sensitivity = result["interpretation_sensitivity"]
+    sensitivity.update(status="INCOMPLETE", summary="CO2 scenario sensitivity is incomplete.")
+    sensitivity["scenarios"][0].update(status="MODEL_DOMAIN_REFUSAL", hco3=None, assessment={})
+    page.locator("#current-ph").fill("7.32")
+    page.locator("#interpret-button").click()
+    page.evaluate("payload => window.__resolveExplorerRequest(0,payload)", {"result": result})
+    expect(page.locator("#estimated-plot .coordinate-point")).to_be_visible()
+    expect(page.locator("#co2-scenarios")).to_have_count(0)
+    fallback = page.locator("#arterial-content")
+    expect(fallback).to_contain_text("sensitivity is incomplete")
+    expect(fallback).to_contain_text("28.8 mmol/L")
+    expect(fallback).not_to_contain_text("null")
+    expect(fallback).not_to_contain_text("undefined")
+
+
+def test_unavailable_figures_leave_results_readable(page, explorer_url):
+    page.route("**/assets/figures/figures.js", lambda route: route.abort())
+    _ready(page, explorer_url)
+    page.locator("#current-ph").fill("7.21")
+    page.locator("#current-pco2").fill("29")
+    page.locator("#venous-saturation").fill("75")
+    _submit(page)
+    expect(page.locator("#arterial-content")).to_contain_text("25.0 mmHg")
+    expect(page.locator("#estimated-plot")).to_contain_text("unavailable")
+    expect(page.locator("#arterial-content")).to_contain_text("33.8 mmHg")
+    expect(page.locator("#form-errors")).to_be_hidden()
+
+
+def test_late_figure_load_cannot_restore_an_edited_result(page, explorer_url):
+    held = []
+    page.route("**/assets/figures/figures.js", lambda route: held.append(route))
+    _open_mocked_explorer(page, explorer_url)
+    page.locator("#current-ph").fill("7.32")
+    page.locator("#interpret-button").click()
+    result = json.loads((PROJECT_ROOT / "docs/examples/result-v6.json").read_text())
+    page.evaluate("payload => window.__resolveExplorerRequest(0,payload)", {"result": result})
+    expect(page.locator("#arterial-content")).to_contain_text("51.0 mmHg")
+    page.locator("#current-ph").fill("7.34")
+    with page.expect_response("**/assets/figures/figures.js"):
+        held[0].continue_()
+    page.locator("#interpret-button").click()
+    page.evaluate("payload => window.__resolveExplorerRequest(1,payload)", _result())
+    expect(page.locator("#known-plot .direction-region")).to_be_visible()
+    expect(page.locator("#co2-scenarios")).to_have_count(0)
+    expect(page.locator("#estimated-plot .coordinate-point")).to_have_count(0)
+
+
 def test_live_sample_policy_sensitivity_albumin_and_bmp_discrepancy(page, explorer_url):
     _ready(page, explorer_url)
     expect(page.locator("#sample-type")).to_have_value("UNKNOWN")
@@ -428,11 +589,9 @@ def test_live_sample_policy_sensitivity_albumin_and_bmp_discrepancy(page, explor
             expect(page.locator("#narrative-content")).to_contain_text("not robust")
             expect(page.locator("#arterial-content")).to_contain_text("25.0 mmHg")
             assert page.locator("#estimated-plot .agreement-whisker").count() == 3
-            page.get_by_text("Provisional gas-only interpretation details", exact=True).click()
-            page.get_by_text("Tested CO₂ scenarios", exact=True).click()
-            for text in ("15.8 mmHg", "33.8 mmHg", "6.9 mmol/L", "14.8 mmol/L"):
-                expect(page.locator("#arterial-content")).to_contain_text(text)
+            expect(page.locator("#co2-scenarios").get_by_role("radio")).to_have_count(3)
         else:
+            expect(page.locator("#co2-scenarios")).to_have_count(0)
             expect(page.locator("#narrative-content")).to_contain_text("Central sample:")
             expect(page.locator("#arterial-content")).to_contain_text("24.0 mmHg")
             assert page.locator("#estimated-plot .agreement-whisker").count() == 0

@@ -185,7 +185,16 @@ function resultObject(payload) {
   }
   return result;
 }
+
+function scenarioValue(value, unit) {
+  if (!Number.isFinite(value)) return "unavailable";
+  return unit ? `${number(value)} ${unit}` : number(value, "ph");
+}
+
+let clearPlots;
 export function clearExplorerResult() {
+  clearPlots?.();
+  clearPlots = undefined;
   document.getElementById("results-panel").hidden = true;
   for (const id of [
     "input-observations",
@@ -342,32 +351,37 @@ export function renderExplorerResult(payload) {
   for (const text of provisional.limitations)
     interpretationDetails.append(node("p", text, "limitation"));
   const sensitivity = result.interpretation_sensitivity;
-  interpretationDetails.append(node("h3", "CO₂ scenario sensitivity"), node("p", sensitivity.summary));
+  // Keep the text independent of the figure bundle, including for incomplete comparisons.
+  const fallback = node("section");
+  fallback.append(node("h3", "CO₂ scenario sensitivity"), node("p", sensitivity.summary));
   if (sensitivity.scenarios.length) {
     const details = node("details");
     details.append(node("summary", "Tested CO₂ scenarios"));
+    details.open = sensitivity.status === "INCOMPLETE";
     for (const scenario of sensitivity.scenarios) {
+      const assessment = scenario.assessment;
       details.append(
-        node("h3", label(scenario.name)),
+        node("h3", scenario.name === "point" ? "Point estimate" : label(scenario.name)),
         node(
           "p",
-          `pH ${number(scenario.ph, "ph")}; CO₂ ${number(scenario.pco2)} mmHg; modeled HCO₃ ${number(scenario.hco3)} mmol/L.`,
+          `Estimated pH ${scenarioValue(scenario.ph)}, PaCO₂ ${scenarioValue(scenario.pco2, "mmHg")}, ` +
+            `modeled HCO₃⁻ ${scenarioValue(scenario.hco3, "mmol/L")}.`,
         ),
+        node("p", assessment?.primary_process_guess || label(scenario.status)),
         node(
           "p",
-          scenario.assessment.primary_process_guess || label(scenario.status),
-        ),
-        node(
-          "p",
-          scenario.assessment.modeled_vs_expected || "Comparison unavailable.",
+          assessment?.expected_compensation?.not_applied ||
+            assessment?.modeled_vs_expected ||
+            "Comparison unavailable.",
         ),
       );
     }
     for (const text of sensitivity.limitations)
       details.append(node("p", text, "limitation"));
-    interpretationDetails.append(details);
+    fallback.append(details);
   }
-  renderCoordinatePlots(result);
+  (sensitivity.scenarios.length ? arterial : interpretationDetails).append(fallback);
+  clearPlots = renderCoordinatePlots(result, fallback);
   for (const text of result.unresolved_questions)
     document.getElementById("uncertainty-content").append(node("li", text));
   for (const text of result.highest_value_next_inputs)

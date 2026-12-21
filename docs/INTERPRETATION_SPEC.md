@@ -102,6 +102,30 @@ a validated venous normal boundary. Farkas has a vertical agreement whisker only
 have no whisker. SVGs use distinct markers, direct labels, captions and equivalent accessible
 text. Rendering does not compute inference.
 
+### Linked CO₂ scenarios
+
+The selector requires an eligible estimated pair, an available agreement interval, three
+available named scenarios and a sensitivity status of `CHANGES` or `NO_CHANGE_TESTED`. Each
+result starts at **Point**. Clicking a row or using the arrow keys moves a ring along the
+arterial whisker at fixed estimated pH. The square, axes, measured plot, provisional point
+assessment and summary stay fixed. Each row uses the modeled HCO₃⁻ and assessment that Python
+returned for that scenario. Changing the primary process can change the interpretation even
+when all three comparisons say “Within”.
+
+On the shared horizontal mmHg scale, a diamond marks the modeled PaCO₂ and a bar spans that
+row’s explicit expected PaCO₂ limits. This comparison is separate from the vertical Farkas
+agreement whisker. When the model compares HCO₃⁻, the acute and chronic values are references
+in mmol/L. The model uses a broader range, so the display gives both references in text.
+`NOT_APPLIED` remains selectable and explains why the model omitted the comparison.
+
+Positions use unrounded values. When an estimate and a distinct limit round to the same
+tenth, the readout shows extra digits and flags the precision used by the model. An incomplete
+set retains its available numbers and marks missing results in text. Missing, nonphysical or
+unevaluated agreement limits disable scenario selection without suppressing an eligible point.
+The examples carry no probabilities and do not quantify pH uncertainty.
+
+### Additional information
+
 Next-input descriptions first request missing measured pH/PvCO2, including when HH completed an axis, then peripheral-appropriate saturation, chemistry, and direct arterial measurements if space remains. They do not request questionnaire fields or BE when calculable. This deterministic
 interface order is not a clinically validated information-gain ranking.
 

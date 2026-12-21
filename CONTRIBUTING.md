@@ -16,8 +16,12 @@ scientific communication are welcome.
 
 ## Development workflow
 
+Use the Node.js version in [`.node-version`](.node-version) and uv 0.11.8 or newer. Run both
+locked installs before staging the site, including for `make validation`.
+
 ```bash
 uv sync --locked
+npm ci
 uv run playwright install chromium
 make fmt
 make lint
@@ -27,9 +31,13 @@ make e2e
 make verify
 ```
 
-The Python package is the calculation source of truth. Browser assets are generated into ignored
-`.build/web/`; do not commit generated Python packages. Follow the [testing policy](AGENTS.md#testing-policy):
-prefer E2E coverage, and retain isolated tests only for concrete failures the E2E suite misses.
+The Python package owns the calculations. Edit the Svelte and TypeScript figure sources under
+`web/figures/`. Run `npm run check` for type and component diagnostics and `make serve` for a
+local preview. Commit dependency changes with their lockfiles. Leave generated browser assets
+in ignored `.build/web/`.
+
+The [testing policy](AGENTS.md#testing-policy) favors E2E coverage. Retain isolated tests only
+for concrete failures the E2E suite misses.
 Write down the failure modes and any necessary unit tests before implementation. Update the
 relevant current-state documentation with behavior or workflow changes.
 

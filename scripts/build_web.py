@@ -8,6 +8,7 @@ import json
 import os
 import re
 import shutil
+import subprocess
 from pathlib import Path
 
 PACKAGE_MANIFEST_SCHEMA_VERSION = "vbg_explorer_web_package_manifest/1.0"
@@ -29,7 +30,7 @@ def _ignore_web_source(_directory: str, names: list[str]) -> set[str]:
     return {
         name
         for name in names
-        if name in {"assets", "__pycache__"}
+        if name in {"assets", "figures", "__pycache__"}
         or name.endswith((".pyc", ".pyo"))
         or name == ".DS_Store"
     }
@@ -94,10 +95,16 @@ def build_web() -> Path:
     """Replace only the ignored `.build/web` output with a deterministic bundle."""
 
     release_manifest = _release_manifest()
+    if (
+        shutil.which("npm") is None
+        or not (PROJECT_ROOT / "node_modules/vite/package.json").is_file()
+    ):
+        raise RuntimeError("Use Node.js from .node-version and run npm ci before staging the site.")
     if BUILD_ROOT.exists():
         shutil.rmtree(BUILD_ROOT)
     BUILD_ROOT.parent.mkdir(parents=True, exist_ok=True)
     shutil.copytree(WEB_SOURCE, BUILD_ROOT, ignore=_ignore_web_source)
+    subprocess.run(["npm", "run", "build:figures"], cwd=PROJECT_ROOT, check=True)
     PYTHON_ASSET_ROOT.mkdir(parents=True, exist_ok=True)
 
     files = sorted(path for package in PACKAGES for path in _stage_package(package))

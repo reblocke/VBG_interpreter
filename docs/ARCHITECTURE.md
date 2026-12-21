@@ -36,19 +36,29 @@ separate documented derivation, not new upstream or clinical validation.
 
 ## Static browser build
 
-`scripts/build_web.py` replaces ignored `.build/web/`, copying `web/` and staging the installed
-Explorer and pinned upstream Python package. It creates a deterministic package manifest and
-release manifest. No generated package copy is committed. The self-hosted Pyodide worker loads
+`scripts/build_web.py` replaces ignored `.build/web/`. It copies the static shell, runs the local
+Vite build and stages the installed Explorer and pinned upstream Python package. Install the
+locked dependencies with `uv sync --locked` and `npm ci` using the Node.js version from
+`.node-version`. Vite compiles `web/figures/` to a relative ES module, a stylesheet and license
+notices under `.build/web/assets/figures/`. Component source, source maps and `node_modules/`
+stay outside the site. Node.js runs only during development and builds.
+
+The staging script writes the Python package manifest and release manifest. The self-hosted Pyodide worker loads
 only same-origin assets and invokes the single JSON browser adapter. It checks release-manifest
 version against the loaded Python VERSION and returns build identity for the footer. This version
 check does not prove asset-byte identity; staged/live asset comparisons remain verification tasks.
 
 The form has VBG and optional chemistry sections. Results have “What’s known” and “Best guess”
 sections with measured versus estimated pH × CO2 plots, followed by uncertainty and expandable
-formulas/evidence. The display-only SVG module reads Python results, shares scales and shows a
-Farkas CO2 whisker only. Original source units remain visible while Python-normalized mmHg is
-used for plotting. Safe DOM text, accessible equivalents and responsive layout are required.
-Editing/resetting invalidates pending responses and clears plots and interpretations together.
+formulas/evidence. `web/js/coordinate-plots.js` prepares shared axes from eligible Python results
+and loads the figure module independently of the worker. Svelte renders the SVGs and manages
+one selection per result. D3 maps values to plot positions. The source units remain visible
+while the pressure scale uses Python-normalized mmHg. Selecting a row does not call the worker.
+
+`web/js/explorer-rendering.js` renders the text first. A complete selector replaces the equivalent
+scenario list only after mounting succeeds. Incomplete scenarios and failed imports retain
+text results. Clearing a result unmounts both figures and invalidates pending renders, including
+after edits, reset, retry or replacement. See [the figure decision](adr/0010-linked-figures.md).
 
 ## Privacy and publication
 
@@ -60,7 +70,7 @@ intentionally unrelated history and remains private and archived. Do not merge p
 into public main. Pages verifies public visibility, required checks, the exact source commit,
 and the current main identity; the release manifest records the same reviewed source commit.
 
-`make verify` checks formatting, lint, Pyodide integrity, retained Python regressions, staging, and
+`make verify` checks formatting, lint, Svelte and TypeScript, Pyodide integrity, Python regressions, staging, and
 Chromium E2E. `make validation` runs focused numerical and provenance regressions for failures the
 browser suite does not cover. E2E runs retain a JUnit report, traces, and screenshots in `.build/e2e/`.
 See [the testing decision](adr/0009-e2e-first-testing.md) for the retention criteria. Neither check
