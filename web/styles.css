@@ -192,6 +192,9 @@ footer {
   color: white;
   z-index: 20;
 }
+.skip-link:not(:focus) {
+  clip-path: inset(50%);
+}
 .skip-link:focus {
   top: 12px;
 }
@@ -240,52 +243,6 @@ label {
   gap: 20px;
   align-items: start;
 }
-.coordinate-figure {
-  margin: 0 0 24px;
-  min-width: 0;
-}
-.coordinate-figure figcaption {
-  font-weight: 650;
-  overflow-wrap: anywhere;
-}
-.coordinate-figure svg {
-  display: block;
-  width: 100%;
-  height: auto;
-  overflow: visible;
-  color: #162c32;
-}
-.plot-frame {
-  fill: #f5f8f7;
-  stroke: currentColor;
-}
-.reference-line {
-  stroke: currentColor;
-  stroke-dasharray: 5 5;
-  opacity: 0.6;
-}
-.plot-tick,
-.plot-axis,
-.point-label {
-  font-family: system-ui, sans-serif;
-  font-size: 15px;
-  fill: currentColor;
-}
-.point-label {
-  font-weight: 650;
-}
-.coordinate-point {
-  fill: currentColor;
-  stroke: currentColor;
-  stroke-width: 2;
-}
-.estimated .coordinate-point {
-  fill: white;
-}
-.agreement-whisker {
-  stroke: currentColor;
-  stroke-width: 2;
-}
 @media (max-width: 1200px) {
   .workspace-grid {
     grid-template-columns: 1fr;
@@ -294,39 +251,5 @@ label {
 @media (max-width: 700px) {
   .result-comparison {
     grid-template-columns: 1fr;
-  }
-}
-@media (forced-colors: active) {
-  .plot-frame,
-  .estimated .coordinate-point {
-    fill: Canvas;
-  }
-}
-.direction-fill {
-  fill: #dcebe6;
-}
-.direction-hatch {
-  stroke: #718e83;
-  stroke-width: 0.7;
-  fill: none;
-}
-.direction-guide {
-  stroke-dasharray: 2 3;
-  stroke: #365a4f;
-  stroke-width: 1.5;
-}
-.direction-arrow {
-  stroke: currentColor;
-  stroke-width: 1.5;
-  fill: none;
-}
-@media (forced-colors: active) {
-  .direction-fill {
-    fill: Canvas;
-  }
-  .direction-hatch,
-  .direction-guide,
-  .direction-arrow {
-    stroke: CanvasText;
   }
 }

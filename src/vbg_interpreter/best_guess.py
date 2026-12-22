@@ -115,7 +115,7 @@ COMPARISON_TEMPLATES = {
 }
 
 
-def _adapt_assessment(raw: dict) -> dict:
+def _adapt_assessment(raw: dict, *, paco2_mmhg: float) -> dict:
     primary = raw["primary_process_guess"]
     if primary not in PRIMARY_LABELS:
         raise ValueError("Unknown pinned Boston primary label")
@@ -134,10 +134,23 @@ def _adapt_assessment(raw: dict) -> dict:
     if detail:
         raw["scenario_example"] += " — " + detail
     raw["primary_process_guess"] = PRIMARY_LABELS[primary]
-    # Only the known comparison template's leading source attribution is adapted.
+    # Preserve the pinned category. Its one-decimal comparison can hide a difference.
+    if "lower_mmhg" in expected:
+        lower, upper = expected["lower_mmhg"], expected["upper_mmhg"]
+        if any(
+            paco2_mmhg != bound and f"{paco2_mmhg:.1f}" == f"{bound:.1f}"
+            for bound in (lower, upper)
+        ):
+            comparison = (
+                f"{template} ({paco2_mmhg:.8g} vs expected {lower:.8g}–{upper:.8g} mmHg, "
+                "classification uses full precision)"
+            )
+    elif "not_applied" in expected and raw["acid_base_state"] != "near-normal pH":
+        # The helper's generic near-normal text also covers ambiguous directions at other pH levels.
+        comparison = expected["not_applied"]
     raw["modeled_vs_expected"] = (
         "modeled" + comparison[len("measured") :]
-        if template.startswith("measured ")
+        if comparison.startswith("measured ")
         else comparison
     )
     return raw
@@ -167,7 +180,7 @@ def assess_estimated_gas(
     try:
         gas = _EstimatedGas(ph.values["ph"], co2.values["point"], hco3.values["modeled_hco3"])
         # The pinned helper is duck-typed; tests compare this adapter with its full input.
-        assessment = _adapt_assessment(to_primitive(assess_boston(gas)))
+        assessment = _adapt_assessment(to_primitive(assess_boston(gas)), paco2_mmhg=gas.pco2_mmhg)
         return ProvisionalInterpretation(
             CalculationStatus.AVAILABLE, assessment=assessment, limitations=limits
         )

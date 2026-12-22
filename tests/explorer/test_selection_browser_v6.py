@@ -38,6 +38,16 @@ def test_default_transitions_identity_and_private_inputs(page, explorer_url):
         assert page.locator(".agreement-whisker").count() == (3 if saturation else 0)
     expect(page.locator("#narrative-content")).to_contain_text("sample type is unknown")
     expect(page.locator("#next-inputs")).not_to_contain_text("saturation")
+    panel = page.locator("#co2-scenarios")
+    readout = panel.get_by_role("status")
+    expect(readout).to_contain_text("28.8 mmol/L")
+    expect(readout).to_contain_text("25.1")
+    expect(readout).to_contain_text("28.4")
+    expect(readout).to_contain_text("within")
+    expect(panel.locator(".expected-range")).to_have_count(0)
+    panel.get_by_role("radio").first.click()
+    expect(readout).to_contain_text("Near-normal pH")
+    expect(readout).not_to_contain_text("28.4")
     capture(page, "unknown")
     for sample in ("PERIPHERAL", "CENTRAL", "UNKNOWN"):
         page.select_option("#sample-type", sample)
@@ -62,6 +72,8 @@ def test_default_transitions_identity_and_private_inputs(page, explorer_url):
         "app.js",
         "js/explorer-rendering.js",
         "js/coordinate-plots.js",
+        "assets/figures/figures.js",
+        "assets/figures/figures.css",
         "assets/py/vbg_interpreter/selection.py",
         "assets/py/vbg_interpreter/observations.py",
         "assets/py/vbg_interpreter/narrative.py",
@@ -106,6 +118,7 @@ def test_chained_point_keeps_only_supplied_direction(page, explorer_url, missing
     assert page.locator("#known-plot .direction-guide").count() == 1
     assert page.locator("#estimated-plot .coordinate-point").count() == 1
     assert page.locator(".agreement-whisker").count() == (3 if missing == "ph" else 0)
+    expect(page.locator("#co2-scenarios")).to_have_count(1 if missing == "ph" else 0)
     if missing == "pco2":
         expect(page.locator("#arterial-content")).to_contain_text("not quantified")
     for width in (320, 390):
@@ -132,6 +145,7 @@ def test_positive_point_missing_interval_and_failed_point(page, explorer_url):
     expect(page.locator("#estimated-plot figcaption")).to_contain_text("6.0")
     expect(page.locator("#arterial-content")).to_contain_text("nonphysical")
     expect(page.locator("#arterial-content")).to_contain_text("Robustness is not quantified")
+    expect(page.locator("#co2-scenarios")).to_have_count(0)
     assert page.locator(".agreement-whisker").count() == 0
     assert float(page.locator("#estimated-plot svg").get_attribute("data-y-min")) > 0
     page.locator("#current-pco2").fill("3")

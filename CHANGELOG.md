@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+- Allow newer uv releases to run Dependabot updates while keeping the CI and Pages pins.
+  Update transitive test dependencies to certifi 2026.11.20 and urllib3 2.8.1.
+- Link the three tested CO₂ scenarios to the arterial coordinate plot and a row-specific
+  compensation display. Keep available text and numbers when figures or comparisons are missing.
+  The calculation methods and request and result schemas are unchanged.
+- Build the Svelte figures with Node.js and `npm ci` alongside the existing Python staging step.
+
 ## [0.6.1] - 2026-09-14
 
 - Check HH-derived coordinates and propagate sanity warnings through actual dependencies; retain finite arithmetic while withholding affected classifications, sensitivity and estimated paired plots. Supersedes the v0.6 bicarbonate-warning policy.

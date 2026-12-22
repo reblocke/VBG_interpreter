@@ -26,6 +26,7 @@ validation: build-web
 verify:
 	uv run ruff format --check .
 	$(MAKE) lint
+	npm run check
 	uv run python scripts/verify_pyodide_vendor.py
 	$(MAKE) test
 	$(MAKE) e2e
